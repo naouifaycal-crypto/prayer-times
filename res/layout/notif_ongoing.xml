@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- تخطيط إشعار «الصلاة القادمة»: سطر ذهبي للصلاة ووقتها، وسطر أحمر للمتبقي والموقع. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layoutDirection="rtl"
+    android:paddingStart="2dp"
+    android:paddingEnd="2dp">
+
+    <TextView
+        android:id="@+id/n_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textColor="#FFFFD24A"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:text="الصلاة القادمة" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layoutDirection="rtl"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/n_left"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFF5252"
+            android:textSize="13sp"
+            android:text="متبقٍ" />
+
+        <Chronometer
+            android:id="@+id/n_chrono"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:textColor="#FFFF5252"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/n_place"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFF5252"
+            android:textSize="13sp"
+            android:text="· أولاد أبراهم" />
+    </LinearLayout>
+</LinearLayout>
