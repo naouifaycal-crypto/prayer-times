@@ -8,6 +8,20 @@ public final class AppLanguage {
     private static final Map<String, String[]> TEXT = new HashMap<>();
 
     static {
+        add("ادعم التطبيق", "Support the app", "Soutenir l’application");
+        add("إن أحببت دعم استمرار تطوير التطبيق وصيانته، يمكنك التبرع عبر RedotPay (USDT/USDC أو أي محفظة مدعومة). التبرع اختياري ولا يغيّر أي ميزة في التطبيق.",
+                "If you would like to support the ongoing development and maintenance of the app, you can donate via RedotPay (USDT/USDC or any supported wallet). Donation is optional and does not change any feature in the app.",
+                "Si vous souhaitez soutenir le développement et la maintenance de l’application, vous pouvez faire un don via RedotPay (USDT/USDC ou tout portefeuille pris en charge). Le don est facultatif et ne modifie aucune fonctionnalité de l’application.");
+        add("تبرع عبر RedotPay", "Donate via RedotPay", "Faire un don via RedotPay");
+        add("الدعم عبر RedotPay", "Support via RedotPay", "Soutien via RedotPay");
+        add("افتح الرابط في المتصفح للتبرع بأمان عبر RedotPay أو أي محفظة مدعومة.",
+                "Open the link in your browser to donate securely via RedotPay or any supported wallet.",
+                "Ouvrez le lien dans votre navigateur pour faire un don en toute sécurité via RedotPay ou tout portefeuille pris en charge.");
+        add("فتح صفحة الدفع", "Open payment page", "Ouvrir la page de paiement");
+        add("نسخ الرابط", "Copy link", "Copier le lien");
+        add("إغلاق", "Close", "Fermer");
+        add("تم نسخ رابط الدعم", "Support link copied", "Lien de soutien copié");
+        add("لا يوجد متصفح مثبت", "No browser installed", "Aucun navigateur installé");
         add("اتجاه القبلة", "Qibla direction", "Direction de la qibla");
         add("غيث", "Ghaïth", "Ghaïth");
         add("اتجاه القبلة من الشمال", "Qibla direction from north", "Direction de la qibla depuis le nord");

@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
 
     private static final String[] PRAYER_KEYS = {"fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"};
     private static final String[] PRAYER_LABELS = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
+    /** رابط تبرع عام عبر RedotPay (لا يتطلب أي صلاحيات أو مفاتيح داخل التطبيق). */
+    private static final String SUPPORT_URL = "https://p.redotpay.com/m/hq3YzH5Uao";
 
     private boolean dark;
     private int BG, SURFACE, TEXT, MUTED, FIELD, STROKE, PRIMARY, ON_PRIMARY, ACCENT;
@@ -1692,6 +1694,105 @@ public class MainActivity extends Activity {
         parent.addView(card, lp(dp(4)));
     }
 
+    /** بطاقة دعم اختيارية: تفتح رابط تبرع عام في المتصفح دون أي صلاحيات إضافية. */
+    private void addSupportCard(LinearLayout parent) {
+        LinearLayout card = card("ادعم التطبيق");
+
+        TextView note = ruqaaView(new TextView(this));
+        note.setText("إن أحببت دعم استمرار تطوير التطبيق وصيانته، يمكنك التبرع عبر RedotPay "
+                + "(USDT/USDC أو أي محفظة مدعومة). التبرع اختياري ولا يغيّر أي ميزة في التطبيق.");
+        note.setTextColor(MUTED);
+        note.setTextSize(12);
+        note.setLineSpacing(0, 1.5f);
+        note.setPadding(0, dp(6), 0, 0);
+        card.addView(note);
+
+        Button donate = ruqaaView(new Button(this));
+        donate.setText("تبرع عبر RedotPay");
+        donate.setTextSize(15);
+        donate.setAllCaps(false);
+        donate.setTextColor(ON_PRIMARY);
+        donate.setBackground(ripple(PRIMARY, 14, 0, 0));
+        donate.setPadding(dp(16), dp(12), dp(16), dp(12));
+        donate.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showSupportDialog();
+            }
+        });
+        card.addView(donate, lpTop(dp(12)));
+
+        parent.addView(card, lp(dp(12)));
+    }
+
+    private void showSupportDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(dp(20), dp(8), dp(20), dp(4));
+
+        TextView msg = ruqaaView(new TextView(this));
+        msg.setText("افتح الرابط في المتصفح للتبرع بأمان عبر RedotPay أو أي محفظة مدعومة.");
+        msg.setTextColor(TEXT);
+        msg.setTextSize(13);
+        msg.setLineSpacing(0, 1.5f);
+        box.addView(msg);
+
+        final TextView link = ruqaaView(new TextView(this));
+        link.setText(SUPPORT_URL);
+        link.setTextColor(PRIMARY);
+        link.setTextSize(12);
+        link.setPadding(0, dp(10), 0, 0);
+        link.setTextIsSelectable(true);
+        link.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openSupportUrl();
+            }
+        });
+        box.addView(link);
+
+        AlertDialog dialog = new AlertDialog.Builder(this, dialogTheme())
+                .setTitle("الدعم عبر RedotPay")
+                .setView(box)
+                .setPositiveButton("فتح صفحة الدفع", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        openSupportUrl();
+                    }
+                })
+                .setNeutralButton("نسخ الرابط", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        copySupportLink();
+                    }
+                })
+                .setNegativeButton("إغلاق", null)
+                .create();
+        showRuqaaDialog(dialog);
+    }
+
+    private void openSupportUrl() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(SUPPORT_URL)));
+        } catch (Throwable t) {
+            toast("لا يوجد متصفح مثبت");
+        }
+    }
+
+    private void copySupportLink() {
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("RedotPay", SUPPORT_URL));
+                toast("تم نسخ رابط الدعم");
+            }
+        } catch (Throwable t) {
+            // تجاهل بصمت
+        }
+    }
+
     /** نافذة إعدادات المواقيت: الموقع والتنبيهات والإمساك والتصحيح. */
     private void showSettings() {
         ScrollView sc = new ScrollView(this);
@@ -1707,6 +1808,7 @@ public class MainActivity extends Activity {
         addNotifCard(box);
         addCalcCard(box);
         addAdjustCard(box);
+        addSupportCard(box);
         addAbout(box);
         sc.addView(box);
 
