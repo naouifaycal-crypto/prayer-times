@@ -1738,6 +1738,21 @@ public class MainActivity extends Activity {
         msg.setLineSpacing(0, 1.5f);
         box.addView(msg);
 
+        DonateQrView qr = new DonateQrView(this);
+        qr.setContentDescription(AppLanguage.translate(appLanguage, "رمز QR للتبرع"));
+        LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(dp(200), dp(200));
+        qrLp.gravity = Gravity.CENTER_HORIZONTAL;
+        qrLp.topMargin = dp(12);
+        box.addView(qr, qrLp);
+
+        TextView scan = ruqaaView(new TextView(this));
+        scan.setText("أو امسح رمز QR من هاتف آخر للتبرع عبر RedotPay.");
+        scan.setTextColor(MUTED);
+        scan.setTextSize(11);
+        scan.setGravity(Gravity.CENTER);
+        scan.setPadding(0, dp(6), 0, 0);
+        box.addView(scan);
+
         final TextView link = ruqaaView(new TextView(this));
         link.setText(SUPPORT_URL);
         link.setTextColor(PRIMARY);
@@ -1752,9 +1767,12 @@ public class MainActivity extends Activity {
         });
         box.addView(link);
 
+        ScrollView sc = new ScrollView(this);
+        sc.addView(box);
+
         AlertDialog dialog = new AlertDialog.Builder(this, dialogTheme())
                 .setTitle("الدعم عبر RedotPay")
-                .setView(box)
+                .setView(sc)
                 .setPositiveButton("فتح صفحة الدفع", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {

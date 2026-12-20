@@ -17,6 +17,10 @@ public final class AppLanguage {
         add("افتح الرابط في المتصفح للتبرع بأمان عبر RedotPay أو أي محفظة مدعومة.",
                 "Open the link in your browser to donate securely via RedotPay or any supported wallet.",
                 "Ouvrez le lien dans votre navigateur pour faire un don en toute sécurité via RedotPay ou tout portefeuille pris en charge.");
+        add("رمز QR للتبرع", "Donation QR code", "Code QR de don");
+        add("أو امسح رمز QR من هاتف آخر للتبرع عبر RedotPay.",
+                "Or scan the QR code from another phone to donate via RedotPay.",
+                "Ou scannez le code QR depuis un autre téléphone pour faire un don via RedotPay.");
         add("فتح صفحة الدفع", "Open payment page", "Ouvrir la page de paiement");
         add("نسخ الرابط", "Copy link", "Copier le lien");
         add("إغلاق", "Close", "Fermer");
