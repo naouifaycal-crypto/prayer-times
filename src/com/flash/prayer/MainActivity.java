@@ -47,6 +47,12 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
@@ -54,7 +60,7 @@ import java.util.Map;
 
 /**
  * مواقيت الصلاة — الجزائر.
- * حساب فلكي محلي بلا إنترنت، مع اختيار البلدية أو تحديد الموقع،
+ * حساب فلكي محلي بلا إنترنت، مع اختيار البلدية أو تحديد الموقع (عبر الإنترنت ثم GPS)،
  * وإشعارات عند دخول وقت كل صلاة.
  */
 public class MainActivity extends Activity {
@@ -103,6 +109,7 @@ public class MainActivity extends Activity {
     private boolean refreshErrorShown;
 
     private boolean locating;
+    private int locateSeq;
     private LocationManager lm;
     private ImageView headerPin;
     private android.animation.ObjectAnimator pinAnim;
@@ -202,11 +209,10 @@ public class MainActivity extends Activity {
     /* ----------------------------- الواجهة ----------------------------- */
 
     private void addHeader(LinearLayout parent) {
-        // الإطار الذهبي (صورة المالك في antigem-workspace) حول أيقونات الترويسة فقط:
-        // الرزنامة والإعدادات واسم التطبيق والموقع.
+        // إطار الترويسة الجديد (صورة المستخدم) حول الرزنامة والإعدادات واسم التطبيق والموقع.
         FrameLayout wrap = new FrameLayout(this);
         ImageView gold = new ImageView(this);
-        gold.setImageResource(R.drawable.header_gold);
+        gold.setImageResource(R.drawable.header_banner);
         gold.setScaleType(ImageView.ScaleType.FIT_XY);
         wrap.addView(gold, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -221,7 +227,7 @@ public class MainActivity extends Activity {
 
         int screenW = getResources().getDisplayMetrics().widthPixels;
         if (screenW <= 0) screenW = dp(360);
-        int headerH = Math.round(screenW * 326f / 736f);
+        int headerH = Math.round(screenW * 115f / 621f);
         LinearLayout.LayoutParams frameLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, headerH);
         frameLp.topMargin = 0;
@@ -320,7 +326,7 @@ public class MainActivity extends Activity {
         dateRow.addView(dayArrow(R.drawable.ic_arrow_right, -1));
 
         dateLine = ruqaaView(new TextView(this));
-        dateLine.setTextColor(MUTED);
+        dateLine.setTextColor(ACCENT);
         dateLine.setTextSize(13);
         dateLine.setGravity(Gravity.CENTER);
         dateLine.setShadowLayer(6, 0, 1, shadowColor());
@@ -418,8 +424,8 @@ public class MainActivity extends Activity {
 
         countdown = ruqaaView(new TextView(this));
         countdown.setText("—");
-        // بيج داكن بلا لوحة ولا خلفية؛ ظل داكن خفيف يحفظ وضوحه فوق أزرق البطاقة
-        countdown.setTextColor(0xFFD8BF94);
+        // أبيض متناسق مع وقت الصلاة واسمها فوق أزرق البطاقة
+        countdown.setTextColor(Color.WHITE);
         countdown.setTextSize(15);
         countdown.setGravity(Gravity.CENTER);
         countdown.setFontFeatureSettings("tnum");
@@ -435,6 +441,8 @@ public class MainActivity extends Activity {
         nextCard = card;
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, h);
+        // مسافة أوضح تحت إطار الترويسة حتى لا تلامسه بطاقة الصلاة القادمة
+        cardLp.topMargin = dp(16);
         cardLp.bottomMargin = dp(3);
         parent.addView(card, cardLp);
     }
@@ -530,12 +538,12 @@ public class MainActivity extends Activity {
     }
 
     private double[] qiblaInfo() {
-        boolean gpsSource = "gps".equals(prefs.getString("src", ""));
+        boolean autoSource = isAutoSource();
         boolean hasCommune = commune >= 0 && commune < Communes.LAT.length
                 && commune < Communes.LON.length;
-        double lat = (gpsSource && hasCommune) || precise() && hasCommune
+        double lat = (autoSource && hasCommune) || precise() && hasCommune
                 ? Communes.LAT[commune] : Wilayas.LAT[wilaya];
-        double lon = (gpsSource && hasCommune) || precise() && hasCommune
+        double lon = (autoSource && hasCommune) || precise() && hasCommune
                 ? Communes.LON[commune] : Wilayas.LON[wilaya];
         double phi = Math.toRadians(lat), phiK = Math.toRadians(21.4225);
         double delta = Math.toRadians(39.8262 - lon);
@@ -880,16 +888,8 @@ public class MainActivity extends Activity {
         mutePill.setOrientation(LinearLayout.HORIZONTAL);
         mutePill.setGravity(Gravity.CENTER_VERTICAL);
         mutePill.setMinimumHeight(dp(46));
-        mutePill.setClipToOutline(true);
 
-        final TextView muteMinus = ruqaaView(new TextView(this));
-        muteMinus.setText("−");
-        muteMinus.setTextSize(20);
-        muteMinus.setGravity(Gravity.CENTER);
-        muteMinus.setClickable(true);
-        muteMinus.setFocusable(true);
-        muteMinus.setMinHeight(dp(46));
-        muteMinus.setContentDescription("إنقاص دقائق الصامت بعد الأذان");
+        final ImageView muteMinus = stepArrow(false, "إنقاص دقائق الصامت بعد الأذان");
 
         final TextView muteVal = ruqaaView(new TextView(this));
         muteVal.setTextSize(14);
@@ -900,23 +900,12 @@ public class MainActivity extends Activity {
         muteVal.setMinHeight(dp(46));
         muteVal.setContentDescription("تعديل دقائق الصامت بعد الأذان");
 
-        final TextView mutePlus = ruqaaView(new TextView(this));
-        mutePlus.setText("+");
-        mutePlus.setTextSize(20);
-        mutePlus.setGravity(Gravity.CENTER);
-        mutePlus.setClickable(true);
-        mutePlus.setFocusable(true);
-        mutePlus.setMinHeight(dp(46));
-        mutePlus.setContentDescription("زيادة دقائق الصامت بعد الأذان");
+        final ImageView mutePlus = stepArrow(true, "زيادة دقائق الصامت بعد الأذان");
 
-        final View muteSep1 = new View(this);
-        final View muteSep2 = new View(this);
         final boolean muteRtl = "ar".equals(appLanguage);
         mutePill.addView(muteRtl ? mutePlus : muteMinus,
                 new LinearLayout.LayoutParams(dp(58), ViewGroup.LayoutParams.MATCH_PARENT));
-        mutePill.addView(muteSep1, new LinearLayout.LayoutParams(dp(1), dp(22)));
         mutePill.addView(muteVal, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        mutePill.addView(muteSep2, new LinearLayout.LayoutParams(dp(1), dp(22)));
         mutePill.addView(muteRtl ? muteMinus : mutePlus,
                 new LinearLayout.LayoutParams(dp(58), ViewGroup.LayoutParams.MATCH_PARENT));
         card.addView(mutePill, lpTop(dp(8)));
@@ -926,21 +915,13 @@ public class MainActivity extends Activity {
             public void run() {
                 int m = SilentMode.minutes(MainActivity.this);
                 boolean on = SilentMode.enabled(MainActivity.this);
-                int fg = on ? ON_PRIMARY : PRIMARY;
-                int sepColor = (fg & 0x00FFFFFF) | 0x44000000;
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(on ? PRIMARY : Color.TRANSPARENT);
-                bg.setCornerRadius(dp(14));
-                if (!on) bg.setStroke(dp(1), PRIMARY);
-                mutePill.setBackground(bg);
-                muteMinus.setBackground(ripple(Color.TRANSPARENT, 0, 0, 0));
-                muteVal.setBackground(ripple(Color.TRANSPARENT, 0, 0, 0));
-                mutePlus.setBackground(ripple(Color.TRANSPARENT, 0, 0, 0));
-                muteMinus.setTextColor(fg);
+                int fg = PRIMARY;
+                muteMinus.setBackground(ripple(Color.TRANSPARENT, 20, 0, 0));
+                muteVal.setBackground(ripple(Color.TRANSPARENT, 20, 0, 0));
+                mutePlus.setBackground(ripple(Color.TRANSPARENT, 20, 0, 0));
+                muteMinus.setColorFilter(fg, android.graphics.PorterDuff.Mode.SRC_IN);
                 muteVal.setTextColor(fg);
-                mutePlus.setTextColor(fg);
-                muteSep1.setBackgroundColor(sepColor);
-                muteSep2.setBackgroundColor(sepColor);
+                mutePlus.setColorFilter(fg, android.graphics.PorterDuff.Mode.SRC_IN);
                 muteMinus.setEnabled(m > SilentMode.MIN_MINUTES);
                 muteMinus.setAlpha(m > SilentMode.MIN_MINUTES ? 1f : 0.35f);
                 mutePlus.setEnabled(m < SilentMode.MAX_MINUTES);
@@ -1025,16 +1006,8 @@ public class MainActivity extends Activity {
         prePill.setOrientation(LinearLayout.HORIZONTAL);
         prePill.setGravity(Gravity.CENTER_VERTICAL);
         prePill.setMinimumHeight(dp(46));
-        prePill.setClipToOutline(true);
 
-        final TextView preMinus = ruqaaView(new TextView(this));
-        preMinus.setText("−");
-        preMinus.setTextSize(20);
-        preMinus.setGravity(Gravity.CENTER);
-        preMinus.setClickable(true);
-        preMinus.setFocusable(true);
-        preMinus.setMinHeight(dp(46));
-        preMinus.setContentDescription("إنقاص دقائق التنبيه");
+        final ImageView preMinus = stepArrow(false, "إنقاص دقائق التنبيه");
 
         final TextView preVal = ruqaaView(new TextView(this));
         preVal.setTextSize(14);
@@ -1045,23 +1018,12 @@ public class MainActivity extends Activity {
         preVal.setMinHeight(dp(46));
         preVal.setContentDescription("تعديل دقائق التنبيه قبل الأذان");
 
-        final TextView prePlus = ruqaaView(new TextView(this));
-        prePlus.setText("+");
-        prePlus.setTextSize(20);
-        prePlus.setGravity(Gravity.CENTER);
-        prePlus.setClickable(true);
-        prePlus.setFocusable(true);
-        prePlus.setMinHeight(dp(46));
-        prePlus.setContentDescription("زيادة دقائق التنبيه");
+        final ImageView prePlus = stepArrow(true, "زيادة دقائق التنبيه");
 
-        final View preSep1 = new View(this);
-        final View preSep2 = new View(this);
         boolean rtl = "ar".equals(appLanguage);
         prePill.addView(rtl ? prePlus : preMinus,
                 new LinearLayout.LayoutParams(dp(58), ViewGroup.LayoutParams.MATCH_PARENT));
-        prePill.addView(preSep1, new LinearLayout.LayoutParams(dp(1), dp(22)));
         prePill.addView(preVal, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        prePill.addView(preSep2, new LinearLayout.LayoutParams(dp(1), dp(22)));
         prePill.addView(rtl ? preMinus : prePlus,
                 new LinearLayout.LayoutParams(dp(58), ViewGroup.LayoutParams.MATCH_PARENT));
         card.addView(prePill, lpTop(dp(8)));
@@ -1070,22 +1032,13 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 int m = Notifications.preMinutes(MainActivity.this);
-                boolean active = m > 0;
-                int fg = active ? ON_PRIMARY : PRIMARY;
-                int sepColor = (fg & 0x00FFFFFF) | 0x44000000;
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(active ? PRIMARY : Color.TRANSPARENT);
-                bg.setCornerRadius(dp(14));
-                if (!active) bg.setStroke(dp(1), PRIMARY);
-                prePill.setBackground(bg);
-                preMinus.setBackground(ripple(Color.TRANSPARENT, 0, 0, 0));
-                preVal.setBackground(ripple(Color.TRANSPARENT, 0, 0, 0));
-                prePlus.setBackground(ripple(Color.TRANSPARENT, 0, 0, 0));
-                preMinus.setTextColor(fg);
+                int fg = PRIMARY;
+                preMinus.setBackground(ripple(Color.TRANSPARENT, 20, 0, 0));
+                preVal.setBackground(ripple(Color.TRANSPARENT, 20, 0, 0));
+                prePlus.setBackground(ripple(Color.TRANSPARENT, 20, 0, 0));
+                preMinus.setColorFilter(fg, android.graphics.PorterDuff.Mode.SRC_IN);
                 preVal.setTextColor(fg);
-                prePlus.setTextColor(fg);
-                preSep1.setBackgroundColor(sepColor);
-                preSep2.setBackgroundColor(sepColor);
+                prePlus.setColorFilter(fg, android.graphics.PorterDuff.Mode.SRC_IN);
                 preMinus.setEnabled(m > 0);
                 preMinus.setAlpha(m > 0 ? 1f : 0.35f);
                 prePlus.setEnabled(m < 60);
@@ -2787,6 +2740,19 @@ public class MainActivity extends Activity {
     /* ----------------------------- الإعدادات ----------------------------- */
 
     /** زر رمزي دائري (رزنامة/إعدادات). */
+    /** سهم زيادة/إنقاص من صورة المستخدم؛ السهم الأساسي يشير لليمين ويُعكس للإنقاص. */
+    private ImageView stepArrow(boolean pointsRight, String desc) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(R.drawable.ic_step_arrow);
+        v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        v.setScaleX(pointsRight ? 1f : -1f);
+        v.setPadding(dp(18), dp(12), dp(18), dp(12));
+        v.setClickable(true);
+        v.setFocusable(true);
+        v.setContentDescription(desc);
+        return v;
+    }
+
     /** زر أيقونة صورة واضحة (بدل الرموز النصية). */
     private ImageView imageButton(int res, String label, View.OnClickListener click) {
         ImageView b = new ImageView(this);
@@ -2812,13 +2778,19 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    /** سطر الموقع: رمز دبّوس عند تحديد الموقع بالـGPS. */
+    /** هل حُدِّد الموقع تلقائيًا (عبر الإنترنت أو GPS)؟ */
+    private boolean isAutoSource() {
+        String s = prefs.getString("src", "");
+        return "gps".equals(s) || "net".equals(s);
+    }
+
+    /** سطر الموقع: رمز دبّوس عند تحديد الموقع تلقائيًا. */
     private String placeText() {
         return placeLabel();
     }
 
     private String placeLabel() {
-        boolean gps = "gps".equals(prefs.getString("src", ""));
+        boolean gps = isAutoSource();
         if (commune >= 0 && commune < Communes.NAME.length) {
             if (gps) return Communes.NAME[commune];
             return Communes.NAME[commune] + " — "
@@ -3192,14 +3164,125 @@ public class MainActivity extends Activity {
 
     /* ----------------------------- الموقع ----------------------------- */
 
+    /** خدمات تحديد الموقع الجغرافي عبر الإنترنت (IP) — تُجرَّب بالترتيب. */
+    private static final String[] GEO_IP_URLS = {
+            "https://ipwho.is/",
+            "https://ipinfo.io/json"
+    };
+
+    /** هل الإحداثيات ضمن النطاق الجغرافي التقريبي للجزائر؟ */
+    private static boolean inAlgeria(double lat, double lon) {
+        return lat > 18.5 && lat < 37.5 && lon > -9.0 && lon < 12.2;
+    }
+
+    /**
+     * تحديد الموقع عبر الإنترنت (IP) دون الحاجة إلى GPS أو إذن الموقع.
+     * يعيد {lat, lon} أو null إذا تعذّر الاتصال أو كانت النتيجة خارج الجزائر.
+     */
+    private static double[] onlineLocation() {
+        for (String endpoint : GEO_IP_URLS) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(endpoint).openConnection();
+                conn.setConnectTimeout(3000);
+                conn.setReadTimeout(3000);
+                conn.setRequestMethod("GET");
+                conn.setRequestProperty("Accept", "application/json");
+                conn.setRequestProperty("User-Agent", "PrayerTimes/2.08 (Android)");
+                if (conn.getResponseCode() != 200) continue;
+                InputStream in = conn.getInputStream();
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] chunk = new byte[2048];
+                int n;
+                while ((n = in.read(chunk)) > 0 && buf.size() < 65536) {
+                    buf.write(chunk, 0, Math.min(n, 65536 - buf.size()));
+                }
+                in.close();
+                JSONObject o = new JSONObject(buf.toString("UTF-8"));
+                double lat = Double.NaN, lon = Double.NaN;
+                if (o.has("latitude") && o.has("longitude")) {
+                    // ipwho.is: {"success":true,"latitude":...,"longitude":...}
+                    if (o.has("success") && !o.optBoolean("success", true)) continue;
+                    lat = o.optDouble("latitude", Double.NaN);
+                    lon = o.optDouble("longitude", Double.NaN);
+                } else if (o.has("loc")) {
+                    // ipinfo.io: {"loc":"36.0739,4.7614"}
+                    String[] parts = o.optString("loc", "").split(",");
+                    if (parts.length == 2) {
+                        lat = Double.parseDouble(parts[0].trim());
+                        lon = Double.parseDouble(parts[1].trim());
+                    }
+                }
+                if (!Double.isNaN(lat) && !Double.isNaN(lon)
+                        && inAlgeria(lat, lon)) {
+                    return new double[]{lat, lon};
+                }
+            } catch (Exception ignored) {
+                // نجرّب الخدمة التالية ثم نرجع إلى GPS
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * تحديد الموقع: أولًا عبر GPS/شبكة الهاتف (دقيق إلى مستوى البلدية)،
+     * وإن تعذّر (إذن مرفوض، خدمة مغلقة، مهلة) يرجع تلقائيًا إلى الإنترنت (IP).
+     * ملاحظة: تحديد الموقع عبر IP دقيق إلى مستوى الولاية فقط، لذا يكتفي بتعيين الولاية.
+     */
     private void locate() {
         if (locating) {
             toast("جارٍ تحديد الموقع…");
             return;
         }
+        final int seq = ++locateSeq;
+        locating = true;
+        startPinPulse();
+        toast("جارٍ تحديد الموقع…");
+        locateGps(seq);
+    }
+
+    /** تحديد الموقع عبر الإنترنت (IP) — يُستدعى تلقائيًا عند فشل GPS/الشبكة المحلية. */
+    private void locateOnline(final int seq) {
+        if (!locating) {
+            locating = true;
+            startPinPulse();
+            toast("جارٍ تحديد الموقع…");
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final double[] net = onlineLocation();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!locating || seq != locateSeq) return;
+                        if (net != null) {
+                            applyOnlineLocation(net[0], net[1]);
+                        } else {
+                            locating = false;
+                            stopPinPulse();
+                            toast("تعذر تحديد الموقع — اختر ولايتك يدويًا");
+                        }
+                    }
+                });
+            }
+        }, "locate-online").start();
+    }
+
+    /** المسار المحلي (GPS / شبكة الهاتف) — الأولوية لأنه الأدق لتحديد البلدية. */
+    private void locateGps(final int seq) {
+        if (!locating) {
+            locating = true;
+            startPinPulse();
+            toast("جارٍ تحديد الموقع…");
+        }
         if (Build.VERSION.SDK_INT >= 23
                 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
+            locating = false;
+            stopPinPulse();
             requestPermissions(new String[]{
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION}, 42);
@@ -3207,7 +3290,7 @@ public class MainActivity extends Activity {
         }
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         if (lm == null) {
-            toast("خدمة الموقع غير متاحة على هذا الجهاز");
+            locateOnline(seq);
             return;
         }
 
@@ -3218,7 +3301,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
         if (!gpsOn && !netOn) {
-            toast("خدمة الموقع غير مفعّلة — فعّل الموقع من إعدادات الهاتف ثم أعد المحاولة");
+            locateOnline(seq);
             return;
         }
 
@@ -3234,24 +3317,19 @@ public class MainActivity extends Activity {
         }
 
         if (best != null && System.currentTimeMillis() - best.getTime() < 6L * 3600 * 1000) {
-            applyLocation(best);
+            applyLocation(best.getLatitude(), best.getLongitude(), "gps");
             return;
         }
 
-        toast("جارٍ تحديد الموقع…");
-        locating = true;
-        startPinPulse();
         final LocationListener listener = new LocationListener() {
             @Override
             public void onLocationChanged(Location l) {
-                if (!locating) return;
-                locating = false;
-                stopPinPulse();
+                if (!locating || seq != locateSeq) return;
                 try {
                     lm.removeUpdates(this);
                 } catch (Exception ignored) {
                 }
-                applyLocation(l);
+                applyLocation(l.getLatitude(), l.getLongitude(), "gps");
             }
 
             @Override
@@ -3272,27 +3350,23 @@ public class MainActivity extends Activity {
                 lm.requestSingleUpdate(LocationManager.GPS_PROVIDER, listener, Looper.getMainLooper());
             }
         } catch (SecurityException e) {
-            locating = false;
-            stopPinPulse();
             try {
                 lm.removeUpdates(listener);
             } catch (Exception ignored) {
             }
-            toast("لا يوجد إذن لاستخدام الموقع");
+            locateOnline(seq);
             return;
         }
 
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!locating) return;
-                locating = false;
-                stopPinPulse();
+                if (!locating || seq != locateSeq) return;
                 try {
                     lm.removeUpdates(listener);
                 } catch (Exception ignored) {
                 }
-                toast("تعذر تحديد الموقع — اختر ولايتك يدويًا");
+                locateOnline(seq);
             }
         }, 25000);
     }
@@ -3316,15 +3390,15 @@ public class MainActivity extends Activity {
         if (headerPin != null) headerPin.setAlpha(1f);
     }
 
-    private void applyLocation(Location l) {
+    private void applyLocation(double lat, double lon, String src) {
         locating = false;
         stopPinPulse();
-        int ci = Communes.nearest(l.getLatitude(), l.getLongitude());
+        int ci = Communes.nearest(lat, lon);
         int nearest = Communes.WILAYA[ci];
         prefs.edit()
                 .putInt("wilaya", nearest)
                 .putInt("commune", ci)
-                .putString("src", "gps")
+                .putString("src", src)
                 .remove("lat")
                 .remove("lon")
                 .apply();
@@ -3335,14 +3409,39 @@ public class MainActivity extends Activity {
         toast("تم تحديد موقعك — " + Communes.NAME[ci] + " (توقيت " + Wilayas.NAMES[nearest] + ")");
     }
 
+    /**
+     * نتيجة تحديد الموقع عبر الإنترنت (IP) تقريبية على مستوى المدينة/الولاية،
+     * لذا تُعيَّن الولاية فقط دون تخمين بلدية بعيدة؛ يختار المستخدم بلديته يدويًا.
+     */
+    private void applyOnlineLocation(double lat, double lon) {
+        locating = false;
+        stopPinPulse();
+        int w = Wilayas.nearest(lat, lon);
+        prefs.edit()
+                .putInt("wilaya", w)
+                .putInt("commune", -1)
+                .putString("src", "net")
+                .remove("lat")
+                .remove("lon")
+                .apply();
+        wilaya = w;
+        commune = -1;
+        refreshAll();
+        Notifications.scheduleNext(this);
+        toast(AppLanguage.translate(appLanguage, "تم تحديد الولاية عبر الإنترنت — ")
+                + AppLanguage.translate(appLanguage, Wilayas.NAMES[w])
+                + " (" + AppLanguage.translate(appLanguage,
+                "اختر بلديتك يدويًا لدقة أكبر") + ")");
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 42) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                locate();
+                locateGps(++locateSeq);
             } else {
-                toast("بدون إذن الموقع اختر ولايتك يدويًا");
+                locateOnline(++locateSeq);
             }
         } else if (requestCode == 43) {
             Notifications.scheduleNext(this);

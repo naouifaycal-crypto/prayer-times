@@ -217,6 +217,8 @@ public final class AppLanguage {
         add("تعذر تحديث الشاشة: ", "Could not refresh the screen: ", "Impossible d’actualiser l’écran : ");
         add("تعذر فتح اليوم: ", "Could not open the day: ", "Impossible d’ouvrir le jour : ");
         add("تم تحديد موقعك — ", "Location detected — ", "Position détectée — ");
+        add("تم تحديد الولاية عبر الإنترنت — ", "Wilaya detected online — ", "Wilaya détectée en ligne — ");
+        add("اختر بلديتك يدويًا لدقة أكبر", "Choose your municipality manually for more accuracy", "Choisissez votre commune manuellement pour plus de précision");
         add("جارٍ تحديد الموقع…", "Finding your location…", "Localisation en cours…");
         add("الصامت بعد الأذان", "Silent after the adhan", "Silencieux après l’adhan");
         add("إنقاص دقائق الصامت بعد الأذان", "Decrease silent minutes after the adhan", "Diminuer les minutes de silencieux après l’adhan");
