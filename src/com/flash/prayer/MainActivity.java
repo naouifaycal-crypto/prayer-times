@@ -1653,7 +1653,7 @@ public class MainActivity extends Activity {
 
         TextView note = ruqaaView(new TextView(this));
         note.setText("إن أحببت دعم استمرار تطوير التطبيق وصيانته، يمكنك التبرع عبر RedotPay "
-                + "(USDT/USDC أو أي محفظة مدعومة). التبرع اختياري ولا يغيّر أي ميزة في التطبيق.");
+                + "بالعملة الأوروبية (EUR). التبرع اختياري ولا يغيّر أي ميزة في التطبيق.");
         note.setTextColor(MUTED);
         note.setTextSize(12);
         note.setLineSpacing(0, 1.5f);
@@ -1685,7 +1685,7 @@ public class MainActivity extends Activity {
         box.setPadding(dp(20), dp(8), dp(20), dp(4));
 
         TextView msg = ruqaaView(new TextView(this));
-        msg.setText("افتح الرابط في المتصفح للتبرع بأمان عبر RedotPay أو أي محفظة مدعومة.");
+        msg.setText("افتح الرابط في المتصفح للتبرع بأمان عبر RedotPay بالعملة الأوروبية (EUR).");
         msg.setTextColor(TEXT);
         msg.setTextSize(13);
         msg.setLineSpacing(0, 1.5f);
@@ -1699,7 +1699,7 @@ public class MainActivity extends Activity {
         box.addView(qr, qrLp);
 
         TextView scan = ruqaaView(new TextView(this));
-        scan.setText("أو امسح رمز QR من هاتف آخر للتبرع عبر RedotPay.");
+        scan.setText("أو امسح رمز QR من هاتف آخر للتبرع عبر RedotPay بالعملة الأوروبية (EUR).");
         scan.setTextColor(MUTED);
         scan.setTextSize(11);
         scan.setGravity(Gravity.CENTER);
