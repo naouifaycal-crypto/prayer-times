@@ -4,13 +4,19 @@ from datetime import date, timedelta
 
 START = date(2026, 6, 16)
 N = 355
-SRC = '/root/projects/my-app/android-prayer/src/com/flash/prayer/OfficialDelta.java'
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, 'algiers_delta.json')
+SRC = os.environ.get(
+    'OFFICIAL_DELTA_JAVA',
+    os.path.normpath(os.path.join(HERE, '..', 'src', 'com', 'flash', 'prayer', 'OfficialDelta.java')),
+)
 
 
 def main():
     data = {}
-    if os.path.exists('algiers_delta.json'):
-        data = json.load(open('algiers_delta.json'))
+    if os.path.exists(DATA):
+        with open(DATA, encoding='utf-8') as f:
+            data = json.load(f)
     chars = []
     nz = 0
     for k in range(N):
@@ -52,7 +58,8 @@ final class OfficialDelta {{
     }}
 }}
 '''
-    open(SRC, 'w', encoding='utf-8').write(src)
+    with open(SRC, 'w', encoding='utf-8') as f:
+        f.write(src)
     print('wrote', SRC, 'chars', len(s), 'nonzero', nz)
 
 

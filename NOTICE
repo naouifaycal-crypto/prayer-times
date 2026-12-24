@@ -1,0 +1,35 @@
+NOTICE
+
+Prayer Times — مواقيت الصلاة
+Copyright (c) 2026 Faycal Naoui (ناوي فيصل)
+
+1. Source code
+   The source code in `src/`, `scripts/` and the code in `official/` are
+   licensed under the MIT License (see LICENSE).
+
+2. Bundled assets
+   The following assets are included so the official application can be built
+   from source. They are NOT licensed under the MIT License and remain the
+   property of their respective owners:
+
+   - Images, backgrounds, icons and decorative artwork under `res/` and `store/`.
+   - Audio files under `res/raw/` (adhan, ringtone, tone).
+   - Fonts under `assets/fonts/`.
+   - The application name, logo and branding.
+
+   If you publish a modified version, replace these assets with your own or
+   obtain permission from their rights holders.
+
+3. Data
+   - `data/communes.json` contains public geographic names and coordinates of
+     Algerian wilayas and communes.
+   - `official/algiers_delta.json` contains daily minute corrections derived
+     from the published calendar of the Algerian Ministry of Religious Affairs
+     and Endowments for the year 1448 AH; it is factual data used to match the
+     official calendar.
+
+4. Official builds and signature guard
+   `src/com/flash/prayer/Guard.java` checks that the running application is
+   signed with the owner's official certificate. Builds signed with any other
+   key will refuse to run unless that guard is modified. The owner's private
+   signing key is not distributed with this repository.
