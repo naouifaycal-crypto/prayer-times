@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Free DeepSeek route built into opencode. No API key needed.
+  "model": "opencode/deepseek-v4.1-flash-free",
+
+  // Other options:
+  // - "opencode/deepseek-v4.1-flash"      paid, 1M context / 384k output (bigger context window)
+  // - "unorouter/deepseek-v4-flash:free"  free route with its own rate limits
+  // - "deepseek/deepseek-chat"            official DeepSeek API (needs DEEPSEEK_API_KEY)
+
+  // Keep context lean so sessions last longer between compactions.
+  "compaction": { "auto": true, "tail_turns": 15 },
+  "tool_output": { "max_lines": 200, "max_bytes": 8192 }
+
+  // After `sh install.sh`, the plugin and skill in .opencode/ are auto-discovered.
+  // If you did NOT copy them into .opencode/, point at this repo instead:
+  // ,"skills": { "paths": ["./deepseek-autopilot/skills"] }
+  // ,"plugin": ["./deepseek-autopilot/plugin/autopilot.ts"]
+}

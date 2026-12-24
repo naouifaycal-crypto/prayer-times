@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use deepseek-autopilot, please cite it as below."
+title: "deepseek-autopilot"
+type: software
+authors:
+  - given-names: "Naoui"
+    family-names: "Fayçal"
+license: MIT
+repository-code: "https://github.com/<you>/deepseek-autopilot"
+version: "1.0.0"
+date-released: 2026-12-24
+abstract: "A checkpointed autopilot skill and plugin for opencode + DeepSeek that keeps long tasks progressing across compaction, rate limits and restarts."
